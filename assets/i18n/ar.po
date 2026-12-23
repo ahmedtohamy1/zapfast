@@ -6875,3 +6875,219 @@ msgstr "التقاط صورة (Enter)"
 
 #~ msgid "Keep this crop"
 #~ msgstr "الإبقاء على هذا القص"
+
+msgid "A native WhatsApp client written in Rust with egui. It connects through whatsapp-rust. Messages are end-to-end encrypted on this device."
+msgstr "برنامج واتساب مكتوب بـ Rust وegui، بيتصل عن طريق whatsapp-rust. الرسائل مشفرة من الطرف للطرف على الجهاز ده."
+
+msgid "Devices"
+msgstr "الأجهزة"
+
+msgid "Keep this crop"
+msgstr "حفظ القص ده"
+
+msgid "Privacy mode"
+msgstr "وضع الخصوصية"
+
+msgid "Hides names and messages until the pointer is over them. Ctrl+Shift+H."
+msgstr "بيخفي الأسماء والرسائل لحد ما تحط الماوس عليها. Ctrl+Shift+H."
+
+msgid "Quick replies"
+msgstr "الردود الجاهزة"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Reply text"
+msgstr "نص الرد"
+
+msgid "Gemini API key"
+msgstr "مفتاح Gemini API"
+
+msgid "For transcribing voice messages. A recording is sent to Google only when you choose Transcribe."
+msgstr "لتفريغ الرسائل الصوتية. التسجيل بيتبعت لجوجل بس لما تختار تفريغ."
+
+msgid "Add your Gemini API key in Settings first"
+msgstr "ضيف مفتاح Gemini API من الإعدادات الأول"
+
+msgid "Transcribing…"
+msgstr "جاري التفريغ…"
+
+msgid "Transcript"
+msgstr "التفريغ"
+
+msgid "Transcribe"
+msgstr "تفريغ الصوت لنص"
+
+msgid "Remind me in 1 hour"
+msgstr "فكرني بعد ساعة"
+
+msgid "Remind me tomorrow"
+msgstr "فكرني بكرة"
+
+msgid "Reminder set"
+msgstr "اتظبط التذكير"
+
+msgid "Reminder about a message"
+msgstr "تذكير برسالة"
+
+msgid "Glass"
+msgstr "زجاج"
+
+msgid "Blurs what is behind the window, like the iPhone's glass. Restart ZapFast if it stays solid."
+msgstr "بيغبّش اللي ورا النافذة زي زجاج الآيفون. اعمل إعادة تشغيل لو فضلت مصمتة."
+
+msgid "Open side by side"
+msgstr "افتح الاتنين جنب بعض"
+
+msgid "Your reply was not sent"
+msgstr "ردك متبعتش"
+
+msgid "Waiting for your reply"
+msgstr "مستني ردك"
+
+msgid "All chats"
+msgstr "كل الشاتات"
+
+msgid "Search every account"
+msgstr "دوّر في كل الأرقام"
+
+msgid "Nobody is waiting"
+msgstr "محدش مستني"
+
+msgid "Messages you have not answered appear here."
+msgstr "الرسايل اللي مردتش عليها بتظهر هنا."
+
+msgid "No chats found"
+msgstr "ملقيناش شاتات"
+
+msgid "Try another name or word."
+msgstr "جرّب اسم أو كلمة تانية."
+
+msgid "Back to the full window"
+msgstr "رجّع النافذة الكاملة"
+
+msgid "Small window on top"
+msgstr "نافذة صغيرة فوق البرامج"
+
+msgid "Summarize with Gemini…"
+msgstr "لخّص بـ Gemini…"
+
+msgid "Summary"
+msgstr "الملخص"
+
+msgid "Summarize this chat?"
+msgstr "تلخّص الشات ده؟"
+
+msgid "The latest messages and the senders' names are sent to Google Gemini. On a free key Google may use them to improve its models, so leave sensitive chats out."
+msgstr "آخر الرسايل وأسامي اللي بعتوها هتتبعت لـ Google Gemini. على المفتاح المجاني جوجل ممكن تستخدمها في تحسين نماذجها، فبلاش الشاتات الحساسة."
+
+msgid "Send and summarize"
+msgstr "ابعت ولخّص"
+
+msgid "Private note. Only you see it."
+msgstr "ملاحظة خاصة. محدش شايفها غيرك."
+
+msgid "All chats in every account"
+msgstr "كل الشاتات من كل الأرقام"
+
+msgid "Quiet hours"
+msgstr "ساعات الهدوء"
+
+msgid "No notifications from this number between these hours. Calls still ring."
+msgstr "مفيش إشعارات من الرقم ده في الساعات دي. المكالمات بترن عادي."
+
+msgid "From"
+msgstr "من"
+
+msgid "To"
+msgstr "لحد"
+
+msgid "Account colour"
+msgstr "لون الرقم"
+
+msgid "Tells your numbers apart. Press it again to clear."
+msgstr "يفرّق أرقامك عن بعض. دوس عليه تاني علشان تشيله."
+
+msgid "No messages to summarize"
+msgstr "مفيش رسايل تتلخص"
+
+msgid "Summarizing…"
+msgstr "جاري التلخيص…"
+
+msgid "Chat heads"
+msgstr "فقاعات الشات"
+
+msgid "A new message floats as a round picture over other programs. Press it to chat, or drag it onto the cross to remove it."
+msgstr "الرسالة الجديدة بتطلع صورة مدوّرة عايمة فوق البرامج. دوس عليها تتكلم، أو اسحبها على علامة ✕ علشان تشيلها."
+
+msgid "Open as a chat head"
+msgstr "افتحه كفقاعة عايمة"
+
+msgid "MOD"
+msgstr "MOD"
+
+msgid "Undo send"
+msgstr "التراجع عن الإرسال"
+
+msgid "A message waits before it leaves, and Undo takes it back without a trace."
+msgstr "الرسالة بتستنى شوية قبل ما تطلع، و«تراجع» بترجّعها من غير أي أثر."
+
+msgid "Undo time"
+msgstr "مدة التراجع"
+
+msgid "{} s"
+msgstr "{} ث"
+
+msgid "Blur while sharing the screen"
+msgstr "تغبيش وقت مشاركة الشاشة"
+
+msgid "Hides names and messages when a screen share or recording starts. Not every program can be noticed."
+msgstr "بيخبّي الأسامي والرسايل أول ما تبدأ مشاركة أو تسجيل للشاشة. مش كل البرامج بيبان."
+
+msgid "Invisible to screen capture"
+msgstr "مخفي عن تصوير الشاشة"
+
+msgid "ZapFast's windows do not appear in any share, recording or screenshot."
+msgstr "نوافذ ZapFast مش بتظهر في أي مشاركة أو تسجيل أو سكرين شوت."
+
+msgid "Floating voice player"
+msgstr "مشغل فويسات عايم"
+
+msgid "A small player that moves with you, and plays voice messages one after another."
+msgstr "مشغل صغير بيتنقل معاك، وبيشغّل الفويسات ورا بعض."
+
+msgid "Drop files on a chat head"
+msgstr "رمي ملفات على الفقاعة"
+
+msgid "Drag a file from anywhere onto a head, and it waits in that chat ready to send."
+msgstr "اسحب ملف من أي مكان على الفقاعة، هيستناك في الشات جاهز للإرسال."
+
+msgid "Chat heads zoom"
+msgstr "زووم الفقاعات"
+
+msgid "The floating chat grows out of its head."
+msgstr "الشات العايم بيطلع من الفقاعة نفسها."
+
+msgid "Island"
+msgstr "الجزيرة"
+
+msgid "A small glass bar at the top of the screen shows a new message or the voice playing."
+msgstr "شريط زجاج صغير فوق الشاشة بيعرض الرسالة الجديدة أو الفويس الشغال."
+
+msgid "Quick chat switch"
+msgstr "تبديل سريع بين الشاتات"
+
+msgid "Ctrl+Alt+Space from any program, type a name, and press Enter."
+msgstr "Ctrl+Alt+Space من أي برنامج، اكتب اسم ودوس Enter."
+
+msgid "Glass menus"
+msgstr "قوايم زجاج"
+
+msgid "Menus blur and bend what is behind them."
+msgstr "القوايم بتغبّش وتكسر اللي وراها."
+
+msgid "Voice message or attachment"
+msgstr "فويس أو مرفق"
+
+msgid "Sending in {} s"
+msgstr "هيتبعت كمان {} ث"

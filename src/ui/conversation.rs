@@ -85,7 +85,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 // Strongest at the top, both ease off from within the bar to
                 // a little below it, so where they start never shows.
                 let frosted = bar.with_max_y(bar.bottom() + HEADER_TAIL);
-                let ease = HEADER_TAIL + bar.height() * HEADER_EASE;
+                let ease = frosted.height();
                 ui.painter().set(glass, super::glass::shape(frosted, ease));
                 ui.painter()
                     .set(veil, header_veil(&app.palette, frosted, ease));
@@ -93,14 +93,46 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             })
             .inner;
         let review = attachment_review(app, ui, &chat);
-        composer(app, ui, &chat, review);
+        // The message field floats on glass over the end of the messages.
+        // Whatever stands in its place (a selection bar, a notice) needs the
+        // room to itself.
+        let floats = review.is_none()
+            && chat.can_send()
+            && !app.blocklist.contains(&chat.id)
+            && app
+                .selection
+                .as_ref()
+                .is_none_or(|(selected, _)| *selected != chat.id);
+        let whole = ui.available_rect_before_wrap();
+        let mut below = 0.0;
+        if floats {
+            let layer = egui::LayerId::new(egui::Order::Middle, ui.scope_id().with("composer"));
+            let top = ui
+                .scope_builder(egui::UiBuilder::new().layer_id(layer), |ui| {
+                    let veil = ui.painter().add(egui::Shape::Noop);
+                    composer(app, ui, &chat, review);
+                    let top = ui.available_rect_before_wrap().bottom();
+                    ui.painter()
+                        .set(veil, composer_veil(&app.palette, whole.with_min_y(top)));
+                    top
+                })
+                .inner;
+            below = (whole.bottom() - top).max(0.0);
+        } else {
+            composer(app, ui, &chat, review);
+        }
         if review.is_some() {
             super::attachment_preview::show(app, ui);
             return;
         }
-        let list = ui.available_rect_before_wrap().with_min_y(bar.top());
+        let list = if floats {
+            whole
+        } else {
+            ui.available_rect_before_wrap()
+        }
+        .with_min_y(bar.top());
         ui.scope_builder(egui::UiBuilder::new().max_rect(list), |ui| {
-            messages(app, ui, &chat, bar.height());
+            messages(app, ui, &chat, bar.height(), below);
         });
         // A vibrant window is flat, as Messages is: no shadows over the chat.
         return;
@@ -114,7 +146,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if review.is_some() {
         super::attachment_preview::show(app, ui);
     } else {
-        messages(app, ui, &chat, 0.0);
+        messages(app, ui, &chat, 0.0, 0.0);
     }
     // Over the messages, which scroll under the header.
     widgets::paint_shadow_below(
@@ -325,7 +357,6 @@ fn empty(app: &mut App, ui: &mut egui::Ui) {
 
 /// The share of a vibrant header, from its bottom, over which its frost and
 /// veil begin to ease off.
-const HEADER_EASE: f32 = 0.35;
 /// How far below a vibrant header its frost and veil carry on, easing off.
 const HEADER_TAIL: f32 = 24.0;
 /// Rows of the veil's ease, enough for its curve to look smooth.
@@ -356,6 +387,53 @@ fn header_veil(palette: &Palette, rect: Rect, ease: f32) -> egui::Shape {
         mesh.add_triangle(at, at + 3, at + 2);
     }
     egui::Shape::mesh(mesh)
+}
+
+/// How far above a floating composer its veil starts.
+const COMPOSER_VEIL: f32 = 28.0;
+
+/// A wash of the chat's colour from just above a floating composer to the
+/// window's end, so the field and the hints under it stay readable.
+fn composer_veil(palette: &Palette, under: Rect) -> egui::Shape {
+    let end = palette.vibrant_header(palette.chat);
+    let mut mesh = egui::Mesh::default();
+    for (y, color) in [
+        (under.top() - COMPOSER_VEIL, Color32::TRANSPARENT),
+        (under.bottom(), end),
+    ] {
+        mesh.colored_vertex(pos2(under.left(), y), color);
+        mesh.colored_vertex(pos2(under.right(), y), color);
+    }
+    mesh.add_triangle(0, 1, 3);
+    mesh.add_triangle(0, 3, 2);
+    egui::Shape::mesh(mesh)
+}
+
+/// The composer's pill, or the recorder's: liquid glass on a vibrant window,
+/// raised like a bubble otherwise.
+fn composer_surface<R>(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    add: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::InnerResponse<R> {
+    if !palette.vibrant() {
+        return widgets::raised(ui, palette, composer_pill(palette), add);
+    }
+    let glass = ui.painter().add(egui::Shape::Noop);
+    let shown = composer_pill(palette)
+        .fill(Color32::TRANSPARENT)
+        .stroke(Stroke::NONE)
+        .show(ui, add);
+    ui.painter().set(
+        glass,
+        super::glass::liquid(
+            shown.response.rect,
+            f32::from(COMPOSER_RADIUS),
+            palette.liquid_tint(),
+            0.35,
+        ),
+    );
+    shown
 }
 
 /// How round the glass under a vibrant header's name is: straight-sided,
@@ -410,24 +488,19 @@ fn glass_button(palette: &Palette, button: Rect) -> egui::Shape {
     )
 }
 
-/// Glass under a vibrant header's name or one of its buttons: the veil
-/// thickened where they sit, with a faint edge, as Messages floats them.
+/// Glass under a vibrant header's name or one of its buttons: a pane of
+/// liquid glass bending what scrolls beneath, as Messages floats them.
 fn glass(palette: &Palette, rect: Rect, radius: f32) -> egui::Shape {
-    let radius = CornerRadius::from(radius);
-    egui::Shape::Vec(vec![
-        egui::Shape::rect_filled(rect, radius, palette.vibrant_pill(palette.chat)),
-        egui::Shape::rect_stroke(
-            rect,
-            radius,
-            Stroke::new(1.0, palette.text.gamma_multiply(0.08)),
-            egui::StrokeKind::Inside,
-        ),
-    ])
+    super::glass::liquid(rect, radius, palette.liquid_tint(), 0.28)
 }
 
 fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
     let palette = app.palette;
-    let title = app.chat_title(chat);
+    let title = if app.veiled() {
+        "••••••".to_owned()
+    } else {
+        app.chat_title(chat)
+    };
     let rect = egui::Panel::top("chat-header")
         .show_separator_line(false)
         .frame(
@@ -749,6 +822,20 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                     fastframe_ui::Menu::new()
                         .id(more.id.with("popup"))
                         .show(&more, |ui| {
+                            let mini_label = if app.mini.is_some() {
+                                crate::i18n::gettext(app.locale, "Back to the full window")
+                            } else {
+                                crate::i18n::gettext(app.locale, "Small window on top")
+                            };
+                            if super::menu::item(ui, Some(Icon::Pin), mini_label.as_ref()) {
+                                app.actions.push(Action::ToggleMiniWindow);
+                            }
+                            if cfg!(windows) && app.settings.chat_heads && !chat.locked {
+                                let label = crate::i18n::gettext(app.locale, "Open as a chat head");
+                                if super::menu::item(ui, Some(Icon::Pin), label.as_ref()) {
+                                    app.actions.push(Action::FloatChatHead(chat.id.clone()));
+                                }
+                            }
                             if folded {
                                 if super::menu::item(ui, Some(Icon::Search), search_label.as_ref())
                                 {
@@ -817,6 +904,16 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                     chat: chat.id.clone(),
                                     include_media: false,
                                 }));
+                            }
+                            if super::menu::item_enabled(
+                                ui,
+                                Some(Icon::FileText),
+                                crate::i18n::gettext(app.locale, "Summarize with Gemini…").as_ref(),
+                                !chat.locked,
+                            ) {
+                                app.actions.push(Action::ShowDialog(Dialog::ConfirmSummary(
+                                    chat.id.clone(),
+                                )));
                             }
                             super::blocking::menu(app, ui, &chat.id);
                             // Clearing reaches the phone, so it waits for a
@@ -974,8 +1071,9 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                             }
                             egui::Popup::menu(&comm_btn)
                                 .width(290.0)
-                                .frame(widgets::menu_frame(&palette))
+                                .frame(widgets::popup_frame(&palette))
                                 .show(|ui| {
+                                    widgets::menu_glass(ui, &palette);
                                     super::communities::switcher_popup(app, ui, comm, &chat.id);
                                 });
                         }
@@ -1609,7 +1707,7 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
             }
             if app.blocklist.contains(&chat.id) {
                 if app.recording.is_some() {
-                    widgets::raised(ui, &palette, composer_pill(&palette), |ui| recording_strip(app, ui));
+                    composer_surface(ui, &palette, |ui| recording_strip(app, ui));
                 }
                 ui.vertical_centered(|ui| {
                     theme::text(ui, crate::i18n::gettext(app.locale, "You blocked this contact"), theme::regular(13.5), palette.secondary);
@@ -1750,11 +1848,12 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                 (has_focus && typed(":"), has_focus && typed("@"))
             });
             if app.recording.is_some() {
-                widgets::raised(ui, &palette, composer_pill(&palette), |ui| {
+                composer_surface(ui, &palette, |ui| {
                     recording_strip(app, ui)
                 });
                 return;
             }
+            super::quick_replies::suggestions(app, ui);
             emoji_suggestions(app, ui, id);
             mention_picker(app, ui, chat, id);
             // `consume_key(NONE, Enter)` also matches Shift+Enter. Check the
@@ -1830,7 +1929,7 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                 .unwrap_or(line_height)
                 .clamp(min_text_height, min_text_height * 6.0);
             let row_height = (text_height + 2.0 * field_margin).max(line);
-            let pill = widgets::raised(ui, &palette, composer_pill(&palette), |ui| {
+            let pill = composer_surface(ui, &palette, |ui| {
             ui.allocate_ui_with_layout(
                 vec2(ui.available_width(), row_height),
                 // Mirrored, the plus starts on the right and Send ends on
@@ -1899,6 +1998,12 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                 )
                 .max(0.0);
                 let bottom = (row_height - text_height - top).max(0.0);
+                // Its own box of the field's width, so it takes the same room
+                // in a row that runs from the right.
+                ui.allocate_ui_with_layout(
+                    vec2(field_width, row_height),
+                    Layout::top_down(Align::Min),
+                    |ui| {
                 Frame::new()
                     .fill(Color32::TRANSPARENT)
                     .inner_margin(Margin {
@@ -2213,6 +2318,8 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                         ui.add_space(bottom - f32::from(margin.bottom));
                         });
                     });
+                    },
+                );
                 if view_once
                     && last_line(ui, line, |ui| view_once_button(app, ui))
                         .tab_stop(Stop::ViewOnce)
@@ -2320,7 +2427,11 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                     {
                         app.actions.push(Action::SetShortcutHints(false));
                     }
-                    theme::text(ui, &hint, theme::regular(11.0), palette.dim);
+                    // The keyboard button keeps its room after the words.
+                    let width = (ui.available_width() - 34.0).max(0.0);
+                    ui.allocate_ui_with_layout(vec2(width, 16.0), super::mirror::start_to_end(app.locale.rtl(), Align::Center), |ui| {
+                        theme::text(ui, &hint, theme::regular(11.0), palette.dim);
+                    });
                     // Open the shortcut list without consuming typed `?`.
                     ui.with_layout(super::mirror::end_to_start(app.locale.rtl(), Align::Center), |ui| {
                         if theme::icon_button(
@@ -2517,8 +2628,9 @@ fn composer_tools_menu(app: &mut App, chat: &Chat, plus: &egui::Response) {
             .open_bool(&mut draw_open)
             .close_behavior(egui::PopupCloseBehavior::CloseOnClick)
             .width(190.0)
-            .frame(widgets::menu_frame(&app.palette))
+            .frame(widgets::popup_frame(&app.palette))
             .show(|ui| {
+                widgets::menu_glass(ui, &app.palette);
                 let send_files = crate::i18n::gettext(app.locale, "Send files");
                 if widgets::menu_item(ui, &app.palette, Some(Icon::Paperclip), &send_files) {
                     app.actions.push(Action::Attach { documents: false });
@@ -3256,7 +3368,8 @@ struct TextSelectionRows {
 
 /// The conversation's messages. `under` is how much of the list's top lies
 /// beneath the header, which a vibrant window lays over it.
-fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
+/// `below` is how much of the list's end lies beneath a floating composer.
+fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32, below: f32) {
     let palette = app.palette;
     // Taken up front: `names_or` below borrows the rest of `app` for the
     // whole function, so a pending scroll must come out before that.
@@ -3747,7 +3860,11 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
             let natural_id = scroll_id.with("natural-height");
             let natural = ui.ctx().data(|data| data.get_temp::<f32>(natural_id));
             // The spacing after the filler is part of the space it takes.
-            let filler = bottom_filler(viewport.height(), natural, ui.spacing().item_spacing.y);
+            let filler = bottom_filler(
+                viewport.height() - below,
+                natural,
+                ui.spacing().item_spacing.y,
+            );
             // While a button is held (a sweep, a text selection, a click),
             // the rows stay where the pointer found them: a sweep turns the
             // composer into the selection bar, and the view's new height
@@ -4055,6 +4172,17 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                         &mut actions,
                                     )
                                 };
+                                if app.veiled()
+                                    && response.is_some()
+                                    && let Some(rect) = ui.ctx().data(|data| {
+                                        data.get_temp::<egui::Rect>(
+                                            bubble_id(&chat.id, &message.id).with("rect"),
+                                        )
+                                    })
+                                    && !ui.rect_contains_pointer(rect)
+                                {
+                                    widgets::veil(ui, &palette, rect);
+                                }
                                 if keep_place.as_deref() == Some(message.id.as_str())
                                     && let Some(rect) = ui.ctx().data(|data| {
                                         data.get_temp::<egui::Rect>(
@@ -4277,13 +4405,14 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                                 None
                                             },
                                         )
-                                        .frame(widgets::menu_frame(&palette));
+                                        .frame(widgets::popup_frame(&palette));
                                     let popup = if keyboard_clicked {
                                         popup.at_position(row.left_top() + vec2(12.0, 8.0))
                                     } else {
                                         popup.at_pointer_fixed()
                                     };
                                     popup.show(|ui| {
+                                        widgets::menu_glass(ui, &palette);
                                         selection_menu(
                                             ui,
                                             &view,
@@ -4532,7 +4661,8 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                             typing_bubble(ui, &view, &typing);
                         });
                     }
-                    ui.add_space(4.0);
+                    // The end clears the composer floating over it.
+                    ui.add_space(4.0 + below);
                     // An explicit jump (Ctrl+End, or the return-to-bottom
                     // button) wins over a message bubble's retained keyboard
                     // focus; other triggers still defer to it, so an
@@ -4935,7 +5065,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
     // Show a return-to-bottom button while reading older messages.
     if !at_bottom {
         let rect = output.inner_rect;
-        let center = pos2(rect.right() - 34.0, rect.bottom() - 34.0);
+        let center = pos2(rect.right() - 34.0, rect.bottom() - below - 34.0);
         let button = Rect::from_center_size(center, Vec2::splat(40.0));
         let mut child = ui.new_child(
             egui::UiBuilder::new()
@@ -6791,7 +6921,7 @@ fn bubble_frame(
             egui::PopupCloseBehavior::CloseOnClickOutside
         })
         .width(width)
-        .frame(widgets::menu_frame(&palette));
+        .frame(widgets::popup_frame(&palette));
     let popup = if reacting {
         // Keep the menu next to the picker, anchored to this message rather
         // than whichever pointer position happened to open the emoji grid.
@@ -6811,6 +6941,7 @@ fn bubble_frame(
         popup.at_pointer_fixed()
     };
     let menu = popup.show(|ui| {
+        widgets::menu_glass(ui, &palette);
         context_menu(ui, view, menu_target, MenuOrigin::Chat, actions);
     });
     if let Some(menu) = &menu {
@@ -7961,9 +8092,10 @@ fn reactions(ui: &mut egui::Ui, view: &View<'_>, message: &Message, actions: &mu
     egui::Popup::menu(&response)
         .id(bubble_id(&message.chat, &message.id).with("reaction-list"))
         .width(280.0)
-        .frame(widgets::menu_frame(&palette))
+        .frame(widgets::popup_frame(&palette))
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
+            widgets::menu_glass(ui, &palette);
             let rtl = view.locale.rtl();
             // Mirrored, the first chip is the rightmost, as in the chat list's
             // filters.
@@ -8247,6 +8379,9 @@ fn message_menu_labels(locale: crate::i18n::Locale) -> Vec<String> {
     [
         gettext(locale, "Reply"),
         gettext(locale, "Reply privately"),
+        gettext(locale, "Remind me in 1 hour"),
+        gettext(locale, "Remind me tomorrow"),
+        gettext(locale, "Transcribe"),
         gettext(locale, "Star"),
         gettext(locale, "Unstar"),
         gettext(locale, "Pin message"),
@@ -8601,6 +8736,34 @@ fn context_menu(
         actions.push(Action::ReplyPrivately {
             chat: chat.clone(),
             message: message.id.clone(),
+        });
+    }
+    for (label, seconds) in [
+        ("Remind me in 1 hour", 60 * 60),
+        ("Remind me tomorrow", 24 * 60 * 60),
+    ] {
+        // A deleted message leaves nothing to be reminded about.
+        if !matches!(message.content, Content::Revoked)
+            && item(ui, Icon::Clock, &crate::i18n::gettext(view.locale, label))
+        {
+            actions.push(Action::RemindMessage {
+                chat: chat.clone(),
+                message: message.id.clone(),
+                seconds,
+            });
+        }
+    }
+    if let Content::Audio { media, .. } = &message.content
+        && let Some(path) = &media.path
+        && item(
+            ui,
+            Icon::FileText,
+            &crate::i18n::gettext(view.locale, "Transcribe"),
+        )
+    {
+        actions.push(Action::Transcribe {
+            path: path.clone(),
+            mime: media.mime.clone(),
         });
     }
     let starred = view.starred.is_some_and(|ids| ids.contains(&message.id));
@@ -13904,8 +14067,9 @@ fn selection_bar(app: &mut App, ui: &mut egui::Ui, chat: &str, selected: &[Strin
             let mut actions = Vec::new();
             egui::Popup::menu(&delete)
                 .width(width)
-                .frame(widgets::menu_frame(&palette))
+                .frame(widgets::popup_frame(&palette))
                 .show(|ui| {
+                    widgets::menu_glass(ui, &palette);
                     selection_delete_items(
                         ui,
                         &palette,
@@ -16935,7 +17099,8 @@ mod reaction_tests {
             .map(String::as_str)
             .filter(|label| !labels.iter().any(|drawn| drawn == label))
             .collect();
-        assert_eq!(undrawn, ["Reply privately", "Copy link"]);
+        // Transcribe needs a downloaded recording, which no fixture here has.
+        assert_eq!(undrawn, ["Reply privately", "Transcribe", "Copy link"]);
         // Hover texts are not in the accessibility tree (React with any
         // emoji is, as its button's name).
         labels.extend(["React with any emoji".into(), "Remove your reaction".into()]);

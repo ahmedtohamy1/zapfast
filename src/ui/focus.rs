@@ -42,6 +42,8 @@ pub enum Stop {
     Updates,
     Communities,
     AllUnread,
+    Waiting,
+    AllChats,
     Starred,
     Archived,
     Locked,

@@ -3203,6 +3203,20 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
                 app.scroll_to_bottom = true;
             }
             "settings" => app.page = Page::Settings,
+            "settings-account" => {
+                app.page = Page::Settings;
+                app.settings_search = "Add account".to_owned();
+            }
+            "settings-quiet" => {
+                app.page = Page::Settings;
+                app.settings_search = "Quiet hours".to_owned();
+                app.account_mut().settings.quiet = true;
+                app.account_mut().settings.color = Some(2);
+            }
+            "settings-storage" => {
+                app.page = Page::Settings;
+                app.settings_search = "Storage used".to_owned();
+            }
             // Settings' Audio and video section, with a microphone picked
             // and a camera that is not plugged in now.
             "settings-devices" => {
@@ -4024,6 +4038,39 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
             // A second number linked beside the first, with unread chats of
             // its own, and the switcher under our avatar open; with
             // `accounts-muted` that number's notifications are off.
+            "summarize" => {
+                app.dialog = app
+                    .open_chat
+                    .clone()
+                    .map(crate::model::Dialog::ConfirmSummary);
+            }
+            "summary" => {
+                app.dialog = Some(crate::model::Dialog::Summary(
+                    "- اتفقنا على المعاد يوم الخميس\n- مستني منك تبعت الملف".to_owned(),
+                ));
+            }
+            "waiting" => {
+                app.show_all_unread = true;
+                app.combined = crate::model::CombinedKind::Waiting;
+            }
+            "heads" => {
+                let chats: Vec<String> = app
+                    .account()
+                    .chats
+                    .iter()
+                    .filter(|chat| !chat.locked)
+                    .take(3)
+                    .map(|chat| chat.id.clone())
+                    .collect();
+                for (index, chat) in chats.iter().enumerate().rev() {
+                    let words = (index == 0).then(|| "فاضي نتكلم دلوقتي؟".to_owned());
+                    app.push_head(chat, words);
+                }
+            }
+            "all-chats" => {
+                app.show_all_unread = true;
+                app.combined = crate::model::CombinedKind::Chats;
+            }
             "accounts" | "accounts-closed" | "accounts-muted" => {
                 if app.accounts.len() < 2 {
                     let id = crate::model::AccountId::parse("2").expect("demo account");
@@ -4099,6 +4146,17 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
             }
             "messages" => {
                 app.settings.theme = ThemeChoice::Messages;
+            }
+            "glass" => app.settings.glass = true,
+            "thmanyah" => app.actions.push(crate::model::Action::SetFont(
+                crate::settings::FontChoice::Thmanyah,
+            )),
+            "cairo" => app.actions.push(crate::model::Action::SetFont(
+                crate::settings::FontChoice::Cairo,
+            )),
+            "arabic" => {
+                app.settings.interface_language = Some(crate::i18n::Locale::Arabic);
+                app.locale = crate::i18n::Locale::Arabic;
             }
             // Messages follows the system; this shows its light side anywhere.
             "messages-light" => {
@@ -27204,7 +27262,8 @@ mod tests {
             match shape {
                 egui::Shape::Text(text) => out.push((
                     text.galley.text().to_owned(),
-                    egui::Rect::from_min_size(text.pos, text.galley.size()),
+                    // A right-aligned galley starts left of its position.
+                    text.galley.rect.translate(text.pos.to_vec2()),
                 )),
                 egui::Shape::Vec(shapes) => shapes.iter().for_each(|shape| texts(shape, out)),
                 _ => {}
@@ -30951,6 +31010,7 @@ mod wallpaper_tests {
     #[test]
     fn the_theme_wallpaper_follows_the_palette() {
         let mut app = app();
+        app.settings.show_wallpaper = true;
         apply_flags(&mut app, Some("theme=Nord.json"));
         let ctx = egui::Context::default();
         app.attach(&ctx);
@@ -31003,6 +31063,7 @@ mod wallpaper_tests {
     fn a_wallpaper_image_replaces_colour_and_doodles() {
         let mut app = app();
         apply_flags(&mut app, Some("wallpaper,wallpaper-image"));
+        app.settings.show_wallpaper = true;
         let ctx = egui::Context::default();
         app.attach(&ctx);
         let page = shapes(&mut app, &ctx);
@@ -34037,7 +34098,9 @@ mod rail_tests {
             crate::theme::Palette::light(),
             crate::theme::Palette::dark(),
         ] {
-            assert!(luma(palette.rail()) < luma(palette.sidebar()));
+            // Nothing is darker than a true-black list.
+            let (rail, list) = (luma(palette.rail()), luma(palette.sidebar()));
+            assert!(rail < list || list == 0);
             assert!(palette.rail().a() >= palette.sidebar().a());
         }
     }

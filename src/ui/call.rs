@@ -787,8 +787,9 @@ fn device_menu(
     let mut actions = Vec::new();
     egui::Popup::menu(&arrow)
         .width(260.0)
-        .frame(widgets::menu_frame(palette))
+        .frame(widgets::popup_frame(palette))
         .show(|ui| {
+            widgets::menu_glass(ui, palette);
             // Over the names, on the side they start from.
             super::mirror::column(ui, |ui| {
                 theme::text(ui, title.as_ref(), theme::medium(12.0), palette.secondary)
