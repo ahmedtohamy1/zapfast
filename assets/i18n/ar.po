@@ -7078,7 +7078,7 @@ msgid "Quick chat switch"
 msgstr "تبديل سريع بين الشاتات"
 
 msgid "Ctrl+Alt+Space from any program, type a name, and press Enter."
-msgstr "Ctrl+Alt+Space من أي برنامج، اكتب اسم ودوس Enter."
+msgstr "من أي برنامج دوس Ctrl+Alt+Space، واكتب اسم ودوس Enter."
 
 msgid "Glass menus"
 msgstr "قوايم زجاج"

@@ -58,7 +58,7 @@ pub fn shape(rect: egui::Rect, fade: f32) -> egui::Shape {
 
 /// How far beyond its rectangle a liquid pane reads and draws: its rim gathers
 /// the light just outside it, and its shadow falls there.
-const PAD: f32 = 24.0;
+pub(crate) const PAD: f32 = 24.0;
 /// Target sets kept for panes of different sizes before the oldest goes.
 const PANES: usize = 16;
 

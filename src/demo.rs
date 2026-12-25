@@ -13717,7 +13717,9 @@ mod tests {
                 // The composer's controls sit between the card and the edge.
                 assert!(below > left, "{page}");
             } else {
-                assert_eq!(below, left, "{page}");
+                // Someone else's post has its reply field under the card.
+                let reply = if below > left { 48.0 } else { 0.0 };
+                assert_eq!(below, left + reply, "{page}");
             }
         }
     }
@@ -14357,13 +14359,14 @@ mod tests {
     fn a_long_name_on_glass_stays_clear_of_the_header_buttons() {
         fn glass(shape: &egui::Shape, row: egui::Rect, found: &mut Vec<egui::Rect>) {
             match shape {
-                egui::Shape::Rect(rect)
-                    if rect.stroke.width == 1.0
-                        && rect.rect.center().y > row.top()
+                // The liquid glass is drawn by a shader.
+                egui::Shape::Callback(rect)
+                    if rect.rect.center().y > row.top()
                         && rect.rect.center().y < row.bottom()
                         && rect.rect.left() > row.left() =>
                 {
-                    found.push(rect.rect);
+                    // Less the room around it for the shadow.
+                    found.push(rect.rect.shrink(crate::ui::glass::PAD));
                 }
                 egui::Shape::Vec(shapes) => {
                     shapes.iter().for_each(|shape| glass(shape, row, found));

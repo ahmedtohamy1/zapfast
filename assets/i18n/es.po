@@ -7054,3 +7054,26 @@ msgstr "Guardar nombre (Intro)"
 
 #~ msgid "Next pinned message"
 #~ msgstr "Siguiente mensaje fijado"
+
+#: src/ui/dialogs.rs:1042
+msgid ""
+"A native WhatsApp client written in Rust with egui. It connects through "
+"whatsapp-rust. Messages are end-to-end encrypted on this device."
+msgstr ""
+
+#: src/ui/call.rs:567
+msgid "Devices"
+msgstr "Dispositivos"
+
+#: src/ui/image_editor.rs:138
+msgid "Keep this crop"
+msgstr "Conservar este recorte"
+
+msgid "Remind me in 1 hour"
+msgstr "Recordármelo en 1 hora"
+
+msgid "Remind me tomorrow"
+msgstr "Recordármelo mañana"
+
+msgid "Transcribe"
+msgstr "Transcribir"
