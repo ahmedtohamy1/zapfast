@@ -1193,12 +1193,63 @@ pub fn menu_glass(ui: &Ui, palette: &Palette) {
     let Some(rect) = ui.ctx().memory(|memory| memory.area_rect(layer.id)) else {
         return;
     };
-    ui.ctx().layer_painter(layer).add(super::glass::liquid(
+    ui.ctx()
+        .layer_painter(layer)
+        .add(menu_pane(rect, palette.overlay));
+}
+
+fn menu_pane(rect: egui::Rect, overlay: egui::Color32) -> egui::Shape {
+    super::glass::liquid(
         rect,
         f32::from(theme::RADIUS) + 4.0,
-        palette.overlay.gamma_multiply(0.74),
+        overlay.gamma_multiply(MENU_TINT),
         0.35,
-    ));
+    )
+}
+
+/// How much of a menu's colour its glass keeps. Bright content behind it
+/// brings more of the colour back, so its rows stay readable.
+const MENU_TINT: f32 = 0.62;
+
+/// The fastframe menus drawn this pass, which wait for their glass.
+fn glass_layers() -> egui::Id {
+    egui::Id::NULL.with("glass-menu-layers")
+}
+
+/// Notes that `ui` belongs to a fastframe menu. Its rows are all ZapFast
+/// draws of one, too late to put anything beneath them, so
+/// [`finish_menu_glass`] fills in the glass once the menu is whole.
+pub fn note_glass_menu(ui: &Ui) {
+    if !glass_menus() || ui.is_sizing_pass() || !ui.is_visible() {
+        return;
+    }
+    let layer = ui.layer_id();
+    ui.ctx().data_mut(|data| {
+        let layers = data.get_temp_mut_or_default::<Vec<egui::LayerId>>(glass_layers());
+        if !layers.contains(&layer) {
+            layers.push(layer);
+        }
+    });
+}
+
+/// Puts the glass under every menu noted this pass, in place of its frame:
+/// the first shape of its layer, which [`popup_frame`] left clear.
+pub fn finish_menu_glass(ctx: &egui::Context, palette: &Palette) {
+    let layers = ctx
+        .data_mut(|data| data.remove_temp::<Vec<egui::LayerId>>(glass_layers()))
+        .unwrap_or_default();
+    let clip = ctx.content_rect();
+    for layer in layers {
+        let Some(rect) = ctx.memory(|memory| memory.area_rect(layer.id)) else {
+            continue;
+        };
+        ctx.graphics_mut(|graphics| {
+            if let Some(shapes) = graphics.get_mut(layer).filter(|shapes| !shapes.is_empty()) {
+                let pane = menu_pane(rect, palette.overlay);
+                shapes.set(egui::layers::ShapeIdx(0), clip, pane);
+            }
+        });
+    }
 }
 
 pub fn empty_state(ui: &mut Ui, palette: &Palette, icon: Icon, title: &str, body: &str) {
@@ -3372,5 +3423,43 @@ mod tests {
             unread,
             ("Unread, 3 unread chats".to_owned(), Some(Toggled::False))
         );
+    }
+}
+
+#[cfg(test)]
+mod menu_glass_tests {
+    use super::*;
+
+    /// The shared menus paint only their rows through ZapFast, so their glass
+    /// replaces the clear frame beneath the rows afterwards.
+    #[test]
+    fn a_noted_menu_gets_its_glass_beneath_its_rows() {
+        set_glass_menus(true);
+        let ctx = egui::Context::default();
+        let palette = Palette::dark();
+        let mut first = Vec::new();
+        for _ in 0..3 {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                let ctx = ui.ctx().clone();
+                let shown = egui::Area::new(egui::Id::NULL.with("menu")).show(&ctx, |ui| {
+                    popup_frame(&palette).show(ui, |ui| {
+                        note_glass_menu(ui);
+                        ui.label("Row");
+                    });
+                });
+                finish_menu_glass(&ctx, &palette);
+                first = ctx.graphics(|graphics| {
+                    let shapes = graphics.get(shown.response.layer_id).unwrap();
+                    shapes
+                        .all_entries()
+                        .map(|entry| matches!(entry.shape, egui::Shape::Callback(_)))
+                        .collect()
+                });
+            });
+            output.textures_delta.clear();
+        }
+        assert!(first[0], "the glass comes first");
+        assert_eq!(first.iter().filter(|glass| **glass).count(), 1);
+        assert!(first.len() > 1, "the row is still there");
     }
 }

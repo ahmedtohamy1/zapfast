@@ -340,9 +340,9 @@ impl Palette {
     /// it readable.
     pub fn liquid_tint(&self) -> Color32 {
         if self.dark {
-            Color32::from_rgba_unmultiplied(0x2a, 0x2e, 0x3c, 0x80)
+            Color32::from_rgba_unmultiplied(0x2a, 0x2e, 0x3c, 0x62)
         } else {
-            Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x99)
+            Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x80)
         }
     }
 

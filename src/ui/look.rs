@@ -180,6 +180,7 @@ impl Menu {
 
 impl MenuStyle for Menu {
     fn paint(&self, ui: &egui::Ui, item: &MenuItemConfiguration<'_>) {
+        crate::ui::widgets::note_glass_menu(ui);
         if item.highlighted && item.state.enabled {
             item.paint_highlight(self.palette.surface_hover);
         }
@@ -205,7 +206,7 @@ impl MenuStyle for Menu {
     }
 
     fn frame(&self, _: &Tokens) -> egui::Frame {
-        crate::ui::widgets::menu_frame(&self.palette)
+        crate::ui::widgets::popup_frame(&self.palette)
     }
 }
 

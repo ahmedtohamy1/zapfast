@@ -142,6 +142,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     toasts(app, ctx);
     focus_ring(app, ctx);
     announce(app, ctx);
+    widgets::finish_menu_glass(ctx, &app.palette);
     window_chrome(app, ui);
 }
 
