@@ -6782,3 +6782,11 @@ msgstr ""
 
 msgid "Sending in {} s"
 msgstr ""
+
+#: src/app.rs
+msgid "Not sent: this status is no longer available"
+msgstr ""
+
+#: src/app.rs
+msgid "This status is no longer available"
+msgstr ""

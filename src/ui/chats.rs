@@ -1134,11 +1134,7 @@ fn all_unread_row_ltr(app: &App, ui: &mut egui::Ui, row: &crate::app::UnreadRow)
             row.account_color.unwrap_or(palette.accent),
         );
         let dot = widgets::line(ui, " · ", theme::regular(13.0), palette.dim, 40.0, 1);
-        dot.paint(
-            ui,
-            pos2(left + account.size().x, line_y),
-            palette.dim,
-        );
+        dot.paint(ui, pos2(left + account.size().x, line_y), palette.dim);
         let account_width = account.size().x + dot.size().x;
         let preview = widgets::line(
             ui,
@@ -1865,10 +1861,7 @@ fn hit_row_ltr(app: &mut App, ui: &mut egui::Ui, hit: &Message) {
         );
         let name_top = rect.top() + 14.0;
         ui.painter().galley(
-            pos2(
-                right - stamp_galley.size().x,
-                name_top + 1.0,
-            ),
+            pos2(right - stamp_galley.size().x, name_top + 1.0),
             stamp_galley.clone(),
             palette.dim,
         );
@@ -2301,10 +2294,7 @@ fn row_ltr(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
             if words.is_elided() || last.full.trim_end() != last.summary {
                 let area = Rect::from_min_max(
                     pos2(left, line_y - 4.0),
-                    pos2(
-                        badge_right,
-                        line_y + words.size().y.max(16.0) + 4.0,
-                    ),
+                    pos2(badge_right, line_y + words.size().y.max(16.0) + 4.0),
                 );
                 full_preview = Some((area, prefix, last.full_in(app.locale).into_owned()));
             }
@@ -2443,10 +2433,7 @@ fn paint_row_head(
     );
     let name_top = rect.top() + row_layout::NAME_TOP;
     ui.painter().galley(
-        pos2(
-            right - stamp_galley.size().x,
-            name_top + 1.0,
-        ),
+        pos2(right - stamp_galley.size().x, name_top + 1.0),
         stamp_galley.clone(),
         stamp_color,
     );
@@ -2498,25 +2485,20 @@ fn paint_row_head(
         badge_right -= width + 6.0;
     }
     if head.mention {
-        let width =
-            widgets::mention_badge(ui, palette, pos2(badge_right - 10.0, line_y + 8.0));
+        let width = widgets::mention_badge(ui, palette, pos2(badge_right - 10.0, line_y + 8.0));
         badge_right -= width + 6.0;
     }
     if muted {
-        let icon_rect = Rect::from_center_size(
-            pos2(badge_right - 8.0, line_y + 8.0),
-            Vec2::splat(15.0),
-        );
+        let icon_rect =
+            Rect::from_center_size(pos2(badge_right - 8.0, line_y + 8.0), Vec2::splat(15.0));
         Icon::VolumeX
             .image(palette.dim, 15.0)
             .paint_at(ui, icon_rect);
         badge_right -= 20.0;
     }
     if head.pinned {
-        let icon_rect = Rect::from_center_size(
-            pos2(badge_right - 8.0, line_y + 8.0),
-            Vec2::splat(14.0),
-        );
+        let icon_rect =
+            Rect::from_center_size(pos2(badge_right - 8.0, line_y + 8.0), Vec2::splat(14.0));
         Icon::Pin.image(palette.dim, 14.0).paint_at(ui, icon_rect);
         badge_right -= 20.0;
     }

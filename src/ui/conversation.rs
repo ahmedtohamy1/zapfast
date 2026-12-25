@@ -9435,9 +9435,13 @@ pub(crate) fn copy_key_action(
 
 /// What clicking a quote does: the list moves to the replied message, which
 /// it brings into view, loading older history when needed. A private reply
-/// quotes a message of another chat, which opens at it.
+/// quotes a message of another chat, which opens at it, and an answer to a
+/// status update quotes the post, which opens while it lasts.
 pub(crate) fn quote_jump_action(quoted: &crate::model::Quoted) -> Action {
     match &quoted.chat {
+        Some(chat) if chat == crate::model::STATUS_CHAT => Action::OpenQuotedStatus {
+            id: quoted.id.clone(),
+        },
         Some(chat) => Action::OpenMessage {
             chat: chat.clone(),
             message: quoted.id.clone(),

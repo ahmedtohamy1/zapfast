@@ -7091,3 +7091,11 @@ msgstr "فويس أو مرفق"
 
 msgid "Sending in {} s"
 msgstr "هيتبعت كمان {} ث"
+
+#: src/app.rs
+msgid "Not sent: this status is no longer available"
+msgstr "لم تُرسل: هذه الحالة لم تعد متاحة"
+
+#: src/app.rs
+msgid "This status is no longer available"
+msgstr "هذه الحالة لم تعد متاحة"
